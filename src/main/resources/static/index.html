@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sala de Operaciones</title>
+<style>
+  :root { --fondo:#0f2238; --panel:#f6f3ea; --tinta:#1b2a3a; --verde:#2f7d4f; --rojo:#b3402f; --ambar:#c98a1b; --gris:#6b7683; --azul:#27567f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Georgia, 'Times New Roman', serif; background: var(--fondo); color: var(--tinta); }
+  header { padding: 24px 32px; color:#f6f3ea; }
+  header h1 { margin:0; letter-spacing:.12em; font-size:2rem; }
+  header p { margin:4px 0 0; opacity:.7; letter-spacing:.2em; font-size:.8rem; }
+  main { background: var(--panel); margin: 0 24px 24px; border-radius: 10px; padding: 24px; }
+  .totales { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:16px; align-items:stretch; }
+  .tarjeta { background:#fff; border:1px solid #ddd6c4; border-radius:8px; padding:14px 18px; }
+  .tarjeta span { display:block; font-size:.8rem; color:var(--gris); }
+  .tarjeta strong { font-size:2rem; }
+  button { font: inherit; cursor:pointer; border:0; border-radius:6px; padding:10px 16px; color:#fff; background:var(--azul); }
+  button.nueva { background:var(--verde); font-size:1.05rem; }
+  h2 { margin:24px 0 8px; }
+  .tabla { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  th { background:#1c3a58; color:#fff; text-align:left; padding:10px; font-size:.85rem; }
+  td { padding:10px; border-bottom:1px solid #e6e0d0; }
+  .estado { padding:3px 10px; border-radius:6px; font-size:.85rem; }
+  .Ganada { background:#cfe6d6; } .Perdida { background:#f1cfc9; }
+  .En-combate { background:#f4e2b8; } .En-preparación { background:#e3e3e3; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SALA DE OPERACIONES</h1>
+  <p>SUPERVISÁ. PLANIFICÁ. COMBATÍ.</p>
+</header>
+<main>
+  <section class="totales">
+    <div class="tarjeta"><span>Total de batallas ganadas</span><strong id="ganadas" style="color:var(--verde)">0</strong></div>
+    <div class="tarjeta"><span>Total de batallas perdidas</span><strong id="perdidas" style="color:var(--rojo)">0</strong></div>
+    <div class="tarjeta"><span>Éxito de la campaña</span><strong id="exito" style="color:var(--azul)">0%</strong><span id="detalleExito"></span></div>
+    <button class="nueva" id="btnNueva">+ Iniciar nueva batalla</button>
+  </section>
+  <h2>Listado de batallas</h2>
+  <div class="tabla">
+    <table>
+      <thead><tr><th>Lugar del combate</th><th>Dimensiones del océano</th><th>Estado</th><th>Integridad de la flota propia</th><th>Integridad de la flota enemiga</th><th>Acciones</th></tr></thead>
+      <tbody id="filas"></tbody>
+    </table>
+  </div>
+</main>
+<script type="module">
+  import CommandDispatcher from '/CommandDispatcher.js';
+  import SSECommandDispatcher from '/SSECommandDispatcher.js';
+
+  const view = CommandDispatcher.registerView('SalaOperaciones', {
+    urlInicio: '/salaOperaciones/inicio',
+    urlCierre: '/salaOperaciones/cierre',
+    onException: (mensaje) => alert(mensaje)
+  });
+
+  view.handler('totales', (t) => {
+    document.getElementById('ganadas').textContent = t.ganadas;
+    document.getElementById('perdidas').textContent = t.perdidas;
+    document.getElementById('exito').textContent = t.exito + '%';
+    document.getElementById('detalleExito').textContent = '(' + t.ganadas + ' de ' + t.total + ' batallas)';
+  });
+
+  view.handler('batallas', (batallas) => {
+    const filas = document.getElementById('filas');
+    filas.replaceChildren();
+    batallas.forEach((b) => filas.appendChild(crearFila(b)));
+  });
+
+  function crearFila(b) {
+    const tr = document.createElement('tr');
+    [b.lugar, b.dimensiones].forEach((t) => tr.appendChild(celda(t)));
+    const estado = document.createElement('span');
+    estado.className = 'estado ' + b.estado.replace(' ', '-');
+    estado.textContent = b.estado;
+    const tdEstado = document.createElement('td');
+    tdEstado.appendChild(estado);
+    tr.appendChild(tdEstado);
+    [b.vidaPropia, b.vidaEnemiga].forEach((t) => tr.appendChild(celda(t)));
+    const entrar = document.createElement('button');
+    entrar.textContent = 'Entrar >';
+    entrar.addEventListener('click', () => { window.location.href = '/batalla.html?id=' + b.id; }); // CU03
+    const tdAccion = document.createElement('td');
+    tdAccion.appendChild(entrar);
+    tr.appendChild(tdAccion);
+    return tr;
+  }
+
+  function celda(texto) {
+    const td = document.createElement('td');
+    td.textContent = texto; // textContent: el lugar lo escribe el usuario
+    return td;
+  }
+
+  document.getElementById('btnNueva').addEventListener('click', () => {
+    window.location.href = '/nuevaBatalla.html'; // CU02
+  });
+
+  CommandDispatcher.startView(view);
+  new SSECommandDispatcher('/salaOperaciones/registrarSSE', CommandDispatcher);
+</script>
+</body>
+</html>
