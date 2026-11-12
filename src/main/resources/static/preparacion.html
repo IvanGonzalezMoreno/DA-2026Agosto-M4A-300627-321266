@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparar una nueva batalla</title>
+<style>
+  :root { --fondo:#0f2238; --panel:#f6f3ea; --tinta:#1b2a3a; --verde:#2f7d4f; --rojo:#b3402f; --azul:#27567f; --gris:#6b7683; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Georgia, 'Times New Roman', serif; background: var(--fondo); color: var(--tinta); }
+  header { padding: 20px 32px; color:#f6f3ea; }
+  header h1 { margin:0; letter-spacing:.12em; font-size:1.6rem; }
+  main { background: var(--panel); margin: 0 24px 24px; border-radius: 10px; padding: 24px; }
+  a.volver { color: var(--azul); text-decoration:none; font-size:.9rem; }
+  h2 { margin:8px 0 4px; }
+  .sub { color: var(--gris); margin:0 0 16px; }
+  #mensaje { min-height: 1.4em; margin: 10px 0; color: var(--rojo); font-weight: bold; }
+  .paneles { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap:16px; }
+  .panel { background:#fff; border:1px solid #ddd6c4; border-radius:8px; padding:16px; }
+  .panel h3 { margin:0 0 10px; }
+  label { display:block; font-size:.85rem; color:var(--gris); margin-top:10px; }
+  input[type=text], input[type=number], select { width:100%; padding:8px; font: inherit; border:1px solid #c9c2ae; border-radius:6px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:6px 4px; text-align:left; }
+  td input { width:70px; }
+  button { font: inherit; cursor:pointer; border:0; border-radius:6px; padding:10px 18px; color:#fff; background:var(--verde); }
+  .acciones { text-align:right; margin-top:16px; }
+  #paso2 .layout { display:grid; grid-template-columns: minmax(0,1fr) 300px; gap:16px; }
+  #tablero { overflow-x:auto; }
+  ol#disponibles { padding-left: 28px; margin:0; }
+  ol#disponibles li { padding:4px 8px; border-radius:4px; }
+  ol#disponibles li.seleccionado { background:#cfe1f3; font-weight:bold; }
+  .orientacion label { display:inline-block; margin-right:14px; color:var(--tinta); font-size:1rem; }
+  #leyenda { background:#e6f0fa; border-radius:6px; padding:10px; margin:12px 0; }
+  @media (max-width: 900px) { #paso2 .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>PREPARAR UNA NUEVA BATALLA</h1></header>
+<main>
+  <a class="volver" href="/">‹ Volver a la sala de operaciones</a>
+  <div id="mensaje" role="alert"></div>
+
+  <section id="paso1" hidden>
+    <h2>Preparar una nueva batalla</h2>
+    <p class="sub">Configurá el escenario, tu flota y la táctica del oponente. Luego podrás desplegar tus barcos en el tablero.</p>
+    <div class="paneles">
+      <div class="panel">
+        <h3>Lugar del combate</h3>
+        <label for="lugar">Nombre del combate</label>
+        <input type="text" id="lugar" autocomplete="off">
+        <label for="tactica">Táctica de juego del oponente</label>
+        <select id="tactica"></select>
+      </div>
+      <div class="panel">
+        <h3>Océano</h3>
+        <label for="horizontales">Celdas horizontales (ancho)</label>
+        <input type="number" id="horizontales" value="10">
+        <label for="verticales">Celdas verticales (alto)</label>
+        <input type="number" id="verticales" value="10">
+        <p class="sub" id="ayudaCeldas"></p>
+      </div>
+      <div class="panel">
+        <h3>Flota</h3>
+        <table><thead><tr><th>Tipo de barco</th><th>Tamaño</th><th>Cantidad</th></tr></thead><tbody id="filasFlota"></tbody></table>
+        <p class="sub" id="ayudaFlota"></p>
+      </div>
+    </div>
+    <div class="acciones"><button id="continuar">Continuar &gt;</button></div>
+  </section>
+
+  <section id="paso2" hidden>
+    <h2>Desplegando la flota</h2>
+    <p class="sub">Lugar del combate: <strong id="lugarCombate"></strong></p>
+    <div class="layout">
+      <div id="tablero"></div>
+      <aside class="panel">
+        <h3>Barcos disponibles</h3>
+        <ol id="disponibles"></ol>
+        <h3 style="margin-top:16px">Orientación</h3>
+        <div class="orientacion" id="orientaciones"></div>
+        <div id="leyenda"></div>
+        <div class="acciones"><button id="librar">Librar batalla &gt;</button></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import CommandDispatcher from '/CommandDispatcher.js';
+  import SSECommandDispatcher from '/SSECommandDispatcher.js';
+  import BattleShipBoard from '/BattleShipBoard.js';
+
+  const $ = (id) => document.getElementById(id);
+  const id = new URLSearchParams(window.location.search).get('id');
+
+  const mostrarError = (texto) => { $('mensaje').textContent = texto; };
+  const limpiarError = () => { $('mensaje').textContent = ''; };
+
+  const view = CommandDispatcher.registerView('Preparacion', {
+    urlInicio: '/preparacion/inicio',
+    dataInicio: id ? { id } : {},
+    urlCierre: '/preparacion/fin',
+    onException: mostrarError,
+    onError: (status, texto) => mostrarError('Error ' + status + ': ' + texto)
+  });
+
+  new BattleShipBoard($('tablero'), CommandDispatcher,
+    { anchoMaximo: 900, altoMaximo: 560, tamanoFuente: 12, tamanoIcono: 22 });
+
+  view.handler('limites', (l) => {
+    ['horizontales', 'verticales'].forEach((campo) => {
+      $(campo).min = l.minCeldas;
+      $(campo).max = l.maxCeldas;
+    });
+    $('ayudaCeldas').textContent = 'Entre ' + l.minCeldas + ' y ' + l.maxCeldas + ' celdas.';
+    $('ayudaFlota').textContent = 'Ingrese una cantidad entre 0 y ' + l.maxCantidad + ' para cada tipo de barco.';
+    view.maxCantidad = l.maxCantidad;
+  });
+
+  view.handler('tacticas', (nombres) => {
+    $('tactica').replaceChildren();
+    nombres.forEach((nombre, i) => {
+      const opcion = document.createElement('option');
+      opcion.value = i;
+      opcion.textContent = nombre;
+      $('tactica').appendChild(opcion);
+    });
+  });
+
+  view.handler('tiposBarco', (tipos) => {
+    $('filasFlota').replaceChildren();
+    tipos.forEach((tipo) => {
+      const fila = document.createElement('tr');
+      const entrada = document.createElement('input');
+      entrada.type = 'number';
+      entrada.className = 'cantidad';
+      entrada.min = 0;
+      entrada.max = view.maxCantidad ?? 6;
+      entrada.value = 0;
+      [tipo.nombre, tipo.tamanio + ' celdas'].forEach((texto) => {
+        const td = document.createElement('td');
+        td.textContent = texto;
+        fila.appendChild(td);
+      });
+      const tdCantidad = document.createElement('td');
+      tdCantidad.appendChild(entrada);
+      fila.appendChild(tdCantidad);
+      $('filasFlota').appendChild(fila);
+    });
+  });
+
+  view.handler('mostrarPaso1', () => { $('paso1').hidden = false; $('paso2').hidden = true; });
+
+  view.handler('mostrarPaso2', (lugar) => {
+    $('lugarCombate').textContent = lugar;
+    $('paso1').hidden = true;
+    $('paso2').hidden = false;
+  });
+
+  view.handler('orientaciones', (nombres) => {
+    $('orientaciones').replaceChildren();
+    nombres.forEach((nombre, i) => {
+      const etiqueta = document.createElement('label');
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'orientacion';
+      radio.checked = i === 0;
+      radio.addEventListener('change', () => {
+        limpiarError();
+        CommandDispatcher.submit('/preparacion/cambiarOrientacion', { posOrientacion: i });
+      });
+      etiqueta.append(radio, ' ' + nombre);
+      $('orientaciones').appendChild(etiqueta);
+    });
+  });
+
+  view.handler('barcosDisponibles', (nombres) => {
+    $('disponibles').replaceChildren();
+    nombres.forEach((nombre, i) => {
+      const li = document.createElement('li');
+      li.textContent = nombre;
+      if (i === 0) li.className = 'seleccionado';
+      $('disponibles').appendChild(li);
+    });
+  });
+
+  view.handler('leyenda', (texto) => { $('leyenda').textContent = texto; });
+  view.handler('irABatalla', (idBatalla) => { window.location.href = '/batalla.html?id=' + idBatalla; });
+
+  $('continuar').addEventListener('click', () => {
+    limpiarError();
+    const cantidades = [...document.querySelectorAll('.cantidad')].map((c) => Number(c.value) || 0);
+    CommandDispatcher.submit('/preparacion/crear', {
+      lugar: $('lugar').value,
+      posTactica: $('tactica').value === '' ? -1 : Number($('tactica').value),
+      horizontales: Number($('horizontales').value) || 0,
+      verticales: Number($('verticales').value) || 0,
+      cantidades: cantidades.join(',')
+    });
+  });
+
+  $('librar').addEventListener('click', () => {
+    limpiarError();
+    CommandDispatcher.submit('/preparacion/librarBatalla');
+  });
+
+  CommandDispatcher.startView(view);
+  new SSECommandDispatcher('/sse/registrarSSE', CommandDispatcher);
+</script>
+</body>
+</html>

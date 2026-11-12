@@ -13,6 +13,7 @@ public class BatallaDto {
     private final String estado;
     private final String vidaPropia;
     private final String vidaEnemiga;
+    private final String urlEntrada;
 
     public BatallaDto(Batalla b) {
         this.id = b.getId();
@@ -21,6 +22,7 @@ public class BatallaDto {
         this.estado = b.getEstado().getNombre();
         this.vidaPropia = b.getVidaPropia() + " / " + b.getTamanioTotalFlota();
         this.vidaEnemiga = b.getVidaEnemiga() + " / " + b.getTamanioTotalFlota();
+        this.urlEntrada = b.estaEnPreparacion() ? "/preparacion.html?id=" + b.getId() : "/batalla.html?id=" + b.getId();
     }
 
     public static List<BatallaDto> listaDtos(List<Batalla> batallas) {

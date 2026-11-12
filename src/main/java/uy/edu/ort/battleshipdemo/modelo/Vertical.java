@@ -5,4 +5,9 @@ public class Vertical extends Orientacion {
     public int[] posicion(int fila, int columna, int i) {
         return new int[] { fila + i, columna };
     }
+
+    @Override
+    public String getNombre() {
+        return "Vertical";
+    }
 }

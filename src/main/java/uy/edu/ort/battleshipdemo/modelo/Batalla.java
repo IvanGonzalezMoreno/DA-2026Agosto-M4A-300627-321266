@@ -3,7 +3,6 @@ package uy.edu.ort.battleshipdemo.modelo;
 import java.util.ArrayList;
 import java.util.List;
 import uy.edu.ort.battleshipdemo.observador.Observable;
-import uy.edu.ort.battleshipdemo.observador.Observador;
 
 public class Batalla extends Observable {
     private final String lugar;
@@ -12,8 +11,11 @@ public class Batalla extends Observable {
     private final List<TipoBarco> flotaConfigurada = new ArrayList<>();
     private final JugadorHumano humano;
     private final JugadorMaquina maquina;
-    private EstadoBatalla estado = new EnPreparacion();
+    private EstadoBatalla estado;
     private int id;
+
+    public static final int CANTIDAD_MAXIMA_POR_TIPO = 6;
+    public static final double DENSIDAD_MAXIMA = 0.25;
 
     public enum Eventos {
         cambioBatalla
@@ -27,12 +29,13 @@ public class Batalla extends Observable {
         this.id = id;
     }
 
-    public Batalla(String lugar, TacticaDeJuego tactica, int ancho, int alto) {
+    public Batalla(String lugar, TacticaDeJuego tactica, int ancho, int alto) throws BatallaException {
         this.lugar = lugar;
         this.ancho = ancho;
         this.alto = alto;
         this.humano = new JugadorHumano(new Oceano(ancho, alto));
         this.maquina = new JugadorMaquina(new Oceano(ancho, alto), tactica);
+        this.estado = new EnPreparacion(this);
     }
 
     public String getLugar() {
@@ -59,7 +62,13 @@ public class Batalla extends Observable {
         return maquina;
     }
 
-    public void configurarFlota(TipoBarco tipo, int cantidad) {
+    public void configurarFlota(TipoBarco tipo, int cantidad) throws BatallaException {
+
+        if (cantidad < 0 || cantidad > CANTIDAD_MAXIMA_POR_TIPO) {
+            throw new BatallaException("La cantidad de " + tipo.getNombre()
+                    + " debe estar entre 0 y " + CANTIDAD_MAXIMA_POR_TIPO);
+        }
+
         for (int i = 0; i < cantidad; i++) {
             agregarOrdenado(tipo);
         }
@@ -67,6 +76,15 @@ public class Batalla extends Observable {
 
     public List<TipoBarco> barcosAUbicar() {
         return new ArrayList<>(flotaConfigurada);
+    }
+
+    public List<TipoBarco> barcosPorUbicar() {
+        List<TipoBarco> todos = barcosAUbicar();
+        return new ArrayList<>(todos.subList(humano.getFlota().getCantidad(), todos.size()));
+    }
+
+    public boolean estaPreparada() {
+        return barcosPorUbicar().isEmpty();
     }
 
     private void agregarOrdenado(TipoBarco tipo) {
@@ -78,33 +96,31 @@ public class Batalla extends Observable {
         flotaConfigurada.add(pos, tipo);
     }
 
-    public void ubicarFlotaEnemiga() {
-        barcosAUbicar().forEach(maquina::ubicarAleatorio);
-    }
-
-    public void comenzar() {
-        estado = new EnCombate();
-        notificar(Eventos.cambioBatalla);
-    }
-
-    public Disparo dispararHumano(int fila, int columna) {
-        Disparo d = maquina.recibirDisparo(fila, columna);
-        d.registrar(humano);
-        if (maquina.getFlota().estaHundida()) {
-            estado = new Ganada();
+    public void validarFlota() throws BatallaException {
+        if (flotaConfigurada.isEmpty()) {
+            throw new BatallaException("Debe ingresar al menos un barco");
         }
-        notificar(Eventos.cambioBatalla);
-        return d;
+        int celdas = ancho * alto;
+        if ((double) getTamanioTotalFlota() / celdas >= DENSIDAD_MAXIMA) {
+            throw new BatallaException("La flota no entra en el océano: ocupa " + getTamanioTotalFlota()
+                    + " de " + celdas + " celdas y no puede llegar al 25%");
+        }
     }
 
-    public Disparo dispararMaquina(int fila, int columna) {
-        Disparo d = humano.recibirDisparo(fila, columna);
-        d.registrar(maquina);
-        if (humano.getFlota().estaHundida()) {
-            estado = new Perdida();
-        }
-        notificar(Eventos.cambioBatalla);
-        return d;
+    public void iniciarCombate() throws BatallaException {
+        estado.iniciarCombate();
+    }
+
+    public Disparo dispararHumano(int fila, int columna) throws BatallaException {
+        return estado.dispararHumano(fila, columna);
+    }
+
+    public Disparo dispararMaquina(int fila, int columna) throws BatallaException {
+        return estado.dispararMaquina(fila, columna);
+    }
+
+    public boolean estaEnPreparacion() {
+        return estado.esEnPreparacion();
     }
 
     public boolean estaGanada() {
@@ -129,5 +145,64 @@ public class Batalla extends Observable {
 
     public int getVidaEnemiga() {
         return getTamanioTotalFlota() - maquina.getFlota().getImpactos();
+    }
+
+    public List<Celda> getCeldasPropiasOcupadas() {
+        return humano.getOceano().celdas(true);
+    }
+
+    public void ubicarBarco(Orientacion orientacion, int fila, int columna) throws BatallaException {
+        estado.ubicarBarco(orientacion, fila, columna);
+    }
+
+    protected void ejecutarUbicarBarco(Orientacion orientacion, int fila, int columna)
+            throws BatallaException {
+        if (estaPreparada()) {
+            throw new BatallaException("Ya posicionó todos sus barcos");
+        }
+        humano.ubicarBarco(barcosPorUbicar().get(0), orientacion, fila, columna);
+        avisarCambio();
+    }
+
+    protected void ejecutarIniciarCombate() throws BatallaException {
+        if (!estaPreparada()) {
+            throw new BatallaException("Debe posicionar todos sus barcos primero");
+        }
+        for (TipoBarco tipo : barcosAUbicar()) {
+            maquina.ubicarAleatorio(tipo);
+        }
+        setEstado(new EnCombate(this));
+    }
+
+    protected Disparo ejecutarDisparoHumano(int fila, int columna) throws BatallaException {
+        Disparo d = maquina.recibirDisparo(fila, columna);
+        d.registrar(humano);
+        if (maquina.getFlota().estaHundida()) {
+            setEstado(new Ganada(this));
+        } else {
+            avisarCambio();
+        }
+        return d;
+    }
+
+    protected Disparo ejecutarDisparoMaquina(int fila, int columna) throws BatallaException {
+        Disparo d = humano.recibirDisparo(fila, columna);
+        d.registrar(maquina);
+        if (humano.getFlota().estaHundida()) {
+            setEstado(new Perdida(this));
+        } else {
+            avisarCambio();
+        }
+        return d;
+    }
+
+    protected void setEstado(EstadoBatalla nuevo) {
+        estado = nuevo;
+        avisarCambio();
+    }
+
+    private void avisarCambio() {
+        notificar(Eventos.cambioBatalla);
+        Fachada.getInstancia().notificar(Fachada.Eventos.cambioBatalla);
     }
 }

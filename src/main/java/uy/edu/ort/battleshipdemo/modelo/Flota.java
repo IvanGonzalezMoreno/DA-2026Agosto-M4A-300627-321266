@@ -10,16 +10,20 @@ public class Flota {
         barcos.add(barco);
     }
 
+    public int getCantidad() {
+        return barcos.size();
+    }
+
     public boolean estaHundida() {
-        return !barcos.isEmpty() && barcos.stream().allMatch(Barco::estaHundido);
-    }
-
-    public int getPartesSanas() {
-        return barcos.stream().mapToInt(Barco::getPartesSanas).sum();
-    }
-
-    public int getTamanioTotal() {
-        return barcos.stream().mapToInt(Barco::getTamanio).sum();
+        if (barcos.isEmpty()) {
+            return false;
+        }
+        for (Barco barco : barcos) {
+            if (!barco.estaHundido()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public int getImpactos() {

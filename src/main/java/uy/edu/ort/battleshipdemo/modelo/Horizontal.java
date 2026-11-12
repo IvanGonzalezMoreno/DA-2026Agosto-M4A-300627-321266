@@ -5,4 +5,9 @@ public class Horizontal extends Orientacion {
     public int[] posicion(int fila, int columna, int i) {
         return new int[] { fila, columna + i };
     }
+
+    @Override
+    public String getNombre() {
+        return "Horizontal";
+    }
 }

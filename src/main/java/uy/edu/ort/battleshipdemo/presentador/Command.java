@@ -2,10 +2,6 @@ package uy.edu.ort.battleshipdemo.presentador;
 
 import lombok.Getter;
 
-/**
- * Representa un comando individual que se envía al frontend.
- * Cada comando tiene un identificador (id) y un parámetro (dato asociado).
- */
 public class Command {
     @Getter
     private String id;

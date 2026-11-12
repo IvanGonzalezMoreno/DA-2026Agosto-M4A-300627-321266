@@ -31,7 +31,7 @@ public class Celda {
         this.barco = barco;
     }
 
-    public Disparo recibirDisparo() {
+    public Disparo recibirDisparo() throws BatallaException {
         if (disparada)
             throw new BatallaException("Ya se disparó a esta celda");
         disparada = true;
