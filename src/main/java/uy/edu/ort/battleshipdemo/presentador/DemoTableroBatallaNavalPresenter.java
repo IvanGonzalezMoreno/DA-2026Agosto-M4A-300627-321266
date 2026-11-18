@@ -10,7 +10,7 @@ public class DemoTableroBatallaNavalPresenter {
     public Commands inicializarDemo() {
         Command hola = new Command("mostrarMensaje", "hola mundo!");
         Command inicializar = new Command("inicializar", new InicializarDto(10, 10, "/ubicarBarco", "/disparar"));
-        Command bajas = new Command("bajasEnemigas", "{5},{3},{3}"); 
+        Command bajas = new Command("bajasEnemigas", "{5},{3},{3}");
         return Commands.create(hola, inicializar, bajas);
     }
 
@@ -41,14 +41,16 @@ public class DemoTableroBatallaNavalPresenter {
     @PostMapping("/ubicarBarco")
     public Commands ubicarBarco(int coordenadaVertical, int coordenadaHorizontal) {
         System.out.println("Ubicar barco en " + coordenadaVertical + " y " + coordenadaHorizontal);
-        Command barcoPropio = new Command("mostrarAguasPropias",new ValorDto(coordenadaVertical, coordenadaHorizontal, "barco"));
+        Command barcoPropio = new Command("mostrarAguasPropias",
+                new ValorDto(coordenadaVertical, coordenadaHorizontal, "barco"));
         return Commands.create(barcoPropio);
     }
-    
+
     @PostMapping("/disparar")
     public Commands disparar(int coordenadaVertical, int coordenadaHorizontal) {
         System.out.println("Disparar " + coordenadaVertical + " y " + coordenadaHorizontal);
-        Command agua = new Command("mostrarAguasEnemigas",new ValorDto(coordenadaVertical, coordenadaHorizontal, "agua"));
+        Command agua = new Command("mostrarAguasEnemigas",
+                new ValorDto(coordenadaVertical, coordenadaHorizontal, "agua"));
         return Commands.create(agua);
     }
 }

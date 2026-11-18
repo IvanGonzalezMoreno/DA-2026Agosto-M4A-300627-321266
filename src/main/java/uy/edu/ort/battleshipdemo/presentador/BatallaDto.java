@@ -22,7 +22,11 @@ public class BatallaDto {
         this.estado = b.getEstado().getNombre();
         this.vidaPropia = b.getVidaPropia() + " / " + b.getTamanioTotalFlota();
         this.vidaEnemiga = b.getVidaEnemiga() + " / " + b.getTamanioTotalFlota();
-        this.urlEntrada = b.estaEnPreparacion() ? "/preparacion.html?id=" + b.getId() : "/batalla.html?id=" + b.getId();
+        if (b.estaEnPreparacion()) {
+            this.urlEntrada = "/preparacion.html?id=" + b.getId();
+        } else {
+            this.urlEntrada = "/batalla.html?id=" + b.getId();
+        }
     }
 
     public static List<BatallaDto> listaDtos(List<Batalla> batallas) {

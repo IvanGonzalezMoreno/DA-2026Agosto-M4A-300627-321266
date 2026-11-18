@@ -29,4 +29,9 @@ public class EnPreparacion extends EstadoBatalla {
     public Disparo dispararMaquina(int fila, int columna) throws BatallaException {
         throw new BatallaException("La batalla todavía no comenzó");
     }
+
+    @Override
+    public void jugarRonda(int rondaEsperada, int fila, int columna) throws BatallaException {
+        throw new BatallaException("La batalla todavía no comenzó");
+    }
 }

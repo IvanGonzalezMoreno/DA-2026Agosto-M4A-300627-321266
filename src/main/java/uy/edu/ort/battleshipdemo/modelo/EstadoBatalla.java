@@ -36,4 +36,6 @@ public abstract class EstadoBatalla {
     public abstract Disparo dispararHumano(int fila, int columna) throws BatallaException;
 
     public abstract Disparo dispararMaquina(int fila, int columna) throws BatallaException;
+
+    public abstract void jugarRonda(int rondaEsperada, int fila, int columna) throws BatallaException;
 }

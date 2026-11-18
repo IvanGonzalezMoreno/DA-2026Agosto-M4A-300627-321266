@@ -2,7 +2,7 @@ package uy.edu.ort.battleshipdemo.presentador;
 
 import lombok.Data;
 
-@Data 
+@Data
 public class ValorDto {
     private int coordenadaVertical;
     private int coordenadaHorizontal;

@@ -13,6 +13,7 @@ public class Batalla extends Observable {
     private final JugadorMaquina maquina;
     private EstadoBatalla estado;
     private int id;
+    private int ronda = 1;
 
     public static final int CANTIDAD_MAXIMA_POR_TIPO = 6;
     public static final double DENSIDAD_MAXIMA = 0.25;
@@ -50,6 +51,10 @@ public class Batalla extends Observable {
         return alto;
     }
 
+    public int getRonda() {
+        return ronda;
+    }
+
     public EstadoBatalla getEstado() {
         return estado;
     }
@@ -80,7 +85,11 @@ public class Batalla extends Observable {
 
     public List<TipoBarco> barcosPorUbicar() {
         List<TipoBarco> todos = barcosAUbicar();
-        return new ArrayList<>(todos.subList(humano.getFlota().getCantidad(), todos.size()));
+        List<TipoBarco> faltantes = new ArrayList<>();
+        for (int i = humano.getFlota().getCantidad(); i < todos.size(); i++) {
+            faltantes.add(todos.get(i));
+        }
+        return faltantes;
     }
 
     public boolean estaPreparada() {
@@ -119,6 +128,10 @@ public class Batalla extends Observable {
         return estado.dispararMaquina(fila, columna);
     }
 
+    public synchronized void jugarRonda(int rondaEsperada, int fila, int columna) throws BatallaException {
+        estado.jugarRonda(rondaEsperada, fila, columna);
+    }
+
     public boolean estaEnPreparacion() {
         return estado.esEnPreparacion();
     }
@@ -147,6 +160,18 @@ public class Batalla extends Observable {
         return getTamanioTotalFlota() - maquina.getFlota().getImpactos();
     }
 
+    public List<Celda> getCeldasEnemigasOcultas() {
+        List<Celda> r = new ArrayList<>();
+        if (estaPerdida()) {
+            for (Celda celda : maquina.getOceano().celdas(true)) {
+                if (!celda.isDisparada()) {
+                    r.add(celda);
+                }
+            }
+        }
+        return r;
+    }
+
     public List<Celda> getCeldasPropiasOcupadas() {
         return humano.getOceano().celdas(true);
     }
@@ -172,6 +197,7 @@ public class Batalla extends Observable {
             maquina.ubicarAleatorio(tipo);
         }
         setEstado(new EnCombate(this));
+        avisarCambio();
     }
 
     protected Disparo ejecutarDisparoHumano(int fila, int columna) throws BatallaException {
@@ -179,8 +205,6 @@ public class Batalla extends Observable {
         d.registrar(humano);
         if (maquina.getFlota().estaHundida()) {
             setEstado(new Ganada(this));
-        } else {
-            avisarCambio();
         }
         return d;
     }
@@ -191,9 +215,21 @@ public class Batalla extends Observable {
         if (humano.getFlota().estaHundida()) {
             setEstado(new Perdida(this));
         } else {
-            avisarCambio();
+            ronda++;
         }
         return d;
+    }
+
+    protected void ejecutarRonda(int rondaEsperada, int fila, int columna) throws BatallaException {
+        if (rondaEsperada != ronda) {
+            throw new BatallaException("Otro jugador ya disparó en esta ronda");
+        }
+        ejecutarDisparoHumano(fila, columna);
+        if (!estaGanada()) {
+            Celda celda = maquina.elegirCelda(humano.getOceano());
+            ejecutarDisparoMaquina(celda.getFila(), celda.getColumna());
+        }
+        avisarCambio();
     }
 
     protected void setEstado(EstadoBatalla nuevo) {

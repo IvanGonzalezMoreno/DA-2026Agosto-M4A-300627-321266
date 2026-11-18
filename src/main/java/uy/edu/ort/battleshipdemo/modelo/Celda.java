@@ -27,16 +27,24 @@ public class Celda {
         return barco != null;
     }
 
+    public boolean esImpactoSinHundir() {
+        return disparada && barco != null && !barco.estaHundido();
+    }
+
     public void setBarco(Barco barco) {
         this.barco = barco;
     }
 
     public Disparo recibirDisparo() throws BatallaException {
-        if (disparada)
+        if (disparada) {
             throw new BatallaException("Ya se disparó a esta celda");
+        }
+
         disparada = true;
-        if (barco == null)
+
+        if (barco == null) {
             return new Agua(this);
+        }
         return barco.recibirImpacto(this);
     }
 }

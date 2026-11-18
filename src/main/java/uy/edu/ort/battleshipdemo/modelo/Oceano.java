@@ -79,6 +79,33 @@ public class Oceano {
         throw new BatallaException("No se pudo ubicar el barco en el océano");
     }
 
+    public Celda celdaEn(int f, int c) {
+        if (!dentro(f, c)) {
+            return null;
+        }
+        return celdas[f][c];
+    }
+
+    public List<Celda> todasLasCeldas() {
+        List<Celda> r = new ArrayList<>();
+        for (Celda[] fila : celdas) {
+            for (Celda c : fila) {
+                r.add(c);
+            }
+        }
+        return r;
+    }
+
+    public List<Celda> celdasSinDisparar() {
+        List<Celda> r = new ArrayList<>();
+        for (Celda c : todasLasCeldas()) {
+            if (!c.isDisparada()) {
+                r.add(c);
+            }
+        }
+        return r;
+    }
+
     public List<Celda> celdas(boolean conBarco) {
         List<Celda> r = new ArrayList<>();
         for (Celda[] fila : celdas) {

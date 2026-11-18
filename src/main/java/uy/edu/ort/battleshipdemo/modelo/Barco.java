@@ -30,7 +30,11 @@ public class Barco {
 
     public Disparo recibirImpacto(Celda celda) {
         impactos++;
-        return estaHundido() ? new Hundido(celda, this) : new Impacto(celda);
+
+        if (estaHundido()) {
+            return new Hundido(celda, this);
+        }
+        return new Impacto(celda);
     }
 
     public int getImpactos() {

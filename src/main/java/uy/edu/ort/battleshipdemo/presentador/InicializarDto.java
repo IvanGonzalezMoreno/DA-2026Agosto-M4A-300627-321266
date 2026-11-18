@@ -2,7 +2,7 @@ package uy.edu.ort.battleshipdemo.presentador;
 
 import lombok.Data;
 
-@Data 
+@Data
 public class InicializarDto {
     private int numeroCeldasVerticales;
     private int numeroCeldasHorizontales;

@@ -17,7 +17,7 @@ public class Perdida extends EstadoBatalla {
 
     @Override
     public void iniciarCombate() {
-        
+
     }
 
     @Override
@@ -27,6 +27,11 @@ public class Perdida extends EstadoBatalla {
 
     @Override
     public Disparo dispararMaquina(int fila, int columna) throws BatallaException {
+        throw new BatallaException("La batalla ya terminó");
+    }
+
+    @Override
+    public void jugarRonda(int rondaEsperada, int fila, int columna) throws BatallaException {
         throw new BatallaException("La batalla ya terminó");
     }
 }

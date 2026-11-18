@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Librar batalla</title>
+<style>
+  :root { --fondo:#0f2238; --panel:#f6f3ea; --tinta:#1b2a3a; --verde:#2f7d4f; --rojo:#b3402f; --azul:#27567f; --gris:#6b7683; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Georgia, 'Times New Roman', serif; background: var(--fondo); color: var(--tinta); }
+  header { padding: 20px 32px; color:#f6f3ea; }
+  header h1 { margin:0; letter-spacing:.12em; font-size:1.6rem; }
+  main { background: var(--panel); margin: 0 24px 24px; border-radius: 10px; padding: 24px; }
+  #mensaje { min-height: 1.4em; margin: 0 0 10px; color: var(--rojo); font-weight: bold; }
+  .datos { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:16px; margin-bottom:16px; }
+  .tarjeta { background:#fff; border:1px solid #ddd6c4; border-radius:8px; padding:12px 16px; }
+  .tarjeta span { display:block; font-size:.8rem; color:var(--gris); }
+  .tarjeta strong { font-size:1.4rem; }
+  .estado { padding:3px 10px; border-radius:6px; font-size:1.1rem !important; }
+  .Ganada { background:#cfe6d6; } .Perdida { background:#f1cfc9; }
+  .En-combate { background:#f4e2b8; }
+  #tablero { overflow-x:auto; }
+  button { font: inherit; cursor:pointer; border:0; border-radius:6px; padding:10px 18px; color:#fff; background:var(--azul); }
+  .acciones { margin-top:16px; }
+</style>
+</head>
+<body>
+<header><h1>LIBRAR BATALLA</h1></header>
+<main>
+  <div id="mensaje" role="alert"></div>
+  <section class="datos">
+    <div class="tarjeta"><span>Lugar del combate</span><strong id="lugar"></strong></div>
+    <div class="tarjeta"><span>Ronda</span><strong id="ronda"></strong></div>
+    <div class="tarjeta"><span>Estado de la batalla</span><strong id="estado" class="estado"></strong></div>
+  </section>
+  <div id="tablero"></div>
+  <div class="acciones"><button id="volver">Volver a la sala de operaciones</button></div>
+</main>
+
+<script type="module">
+  import CommandDispatcher from '/CommandDispatcher.js';
+  import SSECommandDispatcher from '/SSECommandDispatcher.js';
+  import BattleShipBoard from '/BattleShipBoard.js';
+
+  const $ = (id) => document.getElementById(id);
+  const id = new URLSearchParams(window.location.search).get('id');
+
+  const mostrarError = (texto) => { $('mensaje').textContent = texto; };
+  const limpiarError = () => { $('mensaje').textContent = ''; };
+
+  const view = CommandDispatcher.registerView('Batalla', {
+    urlInicio: '/batalla/inicio',
+    dataInicio: { id },
+    urlCierre: '/batalla/fin',
+    onException: mostrarError,
+    onError: (status, texto) => mostrarError('Error ' + status + ': ' + texto)
+  });
+
+  new BattleShipBoard($('tablero'), CommandDispatcher,
+    { anchoMaximo: 1100, altoMaximo: 560, tamanoFuente: 12, tamanoIcono: 22 });
+
+  view.handler('lugar', (lugar) => { $('lugar').textContent = lugar; });
+  view.handler('ronda', (ronda) => { limpiarError(); $('ronda').textContent = ronda; });
+  view.handler('estado', (estado) => {
+    $('estado').textContent = estado;
+    $('estado').className = 'estado ' + estado.replace(' ', '-');
+  });
+  view.handler('irAPreparacion', (idBatalla) => { window.location.href = '/preparacion.html?id=' + idBatalla; });
+
+  $('volver').addEventListener('click', () => { window.location.href = '/'; });
+
+  CommandDispatcher.startView(view);
+  new SSECommandDispatcher('/sse/registrarSSE', CommandDispatcher);
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@ public class EnCombate extends EstadoBatalla {
 
     @Override
     public void iniciarCombate() {
-        
+
     }
 
     @Override
@@ -23,5 +23,10 @@ public class EnCombate extends EstadoBatalla {
     @Override
     public Disparo dispararMaquina(int fila, int columna) throws BatallaException {
         return getBatalla().ejecutarDisparoMaquina(fila, columna);
+    }
+
+    @Override
+    public void jugarRonda(int rondaEsperada, int fila, int columna) throws BatallaException {
+        getBatalla().ejecutarRonda(rondaEsperada, fila, columna);
     }
 }

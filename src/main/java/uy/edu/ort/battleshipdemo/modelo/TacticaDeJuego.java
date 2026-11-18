@@ -10,4 +10,6 @@ public abstract class TacticaDeJuego {
     public String getNombre() {
         return nombre;
     }
+
+    public abstract Celda elegirCelda(Oceano oceanoEnemigo);
 }
