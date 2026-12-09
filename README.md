@@ -69,5 +69,5 @@ Patrones de diseño utilizados:
 
 ## Autores
 
-- Iván González
+- Iván González Moreno
 - Emmanuel Moyano
